@@ -141,11 +141,11 @@ esac
 echo ""
 echo "=============================================="
 echo " Введите домены, которые пойдут напрямую (через запятую)."
-echo " По умолчанию: .ru, yandex.net, yastatic.net, .xn--p1ai (.рф)"
+echo " По умолчанию: .ru, yandex.net, yastatic.net, yandex-images.clstorage.net, .xn--p1ai (.рф)"
 echo " (нажмите Enter, чтобы оставить по умолчанию)"
 echo "=============================================="
 read -r -p "Домены: " EXCLUDE_INPUT
-[ -z "$EXCLUDE_INPUT" ] && EXCLUDE_DOMAINS=".ru,yandex.net,yastatic.net,.xn--p1ai" || EXCLUDE_DOMAINS="$EXCLUDE_INPUT"
+[ -z "$EXCLUDE_INPUT" ] && EXCLUDE_DOMAINS=".ru,yandex.net,yastatic.net,yandex-images.clstorage.net,.xn--p1ai" || EXCLUDE_DOMAINS="$EXCLUDE_INPUT"
 EXCLUDE_JSON=$(echo "$EXCLUDE_DOMAINS" | sed 's/,/","/g' | sed 's/^/"/' | sed 's/$/"/')
 
 # ---------- 7. Определение IP сервера ----------
