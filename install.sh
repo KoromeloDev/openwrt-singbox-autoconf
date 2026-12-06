@@ -27,16 +27,42 @@ iptables -t nat -F PREROUTING 2>/dev/null || true
 ip rule del fwmark 1 table 100 2>/dev/null || true
 ip route del local default dev lo table 100 2>/dev/null || true
 
-# ---------- 2. Установка sing-box ----------
+# ---------- 2. Установка sing-box и зависимостей ----------
 echo ">>> Обновление списков пакетов..."
 $UPDATE_CMD
 
+# 2.1 Установка sing-box
 if ! command -v sing-box >/dev/null 2>&1; then
     echo ">>> Установка sing-box..."
     $INSTALL_CMD sing-box
 else
     echo ">>> sing-box уже установлен: $(sing-box version | head -1)"
 fi
+
+# 2.2 Установка модулей ядра для работы TPROXY (nftables)
+echo ">>> Проверка модулей ядра для TPROXY..."
+if command -v apk >/dev/null 2>&1; then
+    # Для OpenWrt 24.10+ (используется apk)
+    if ! apk info -e kmod-nft-tproxy >/dev/null 2>&1; then
+        echo ">>> Установка kmod-nft-tproxy..."
+        $INSTALL_CMD kmod-nft-tproxy
+    fi
+    if ! apk info -e kmod-nft-socket >/dev/null 2>&1; then
+        echo ">>> Установка kmod-nft-socket..."
+        $INSTALL_CMD kmod-nft-socket
+    fi
+else
+    # Для старых версий OpenWrt (используется opkg)
+    if ! opkg list-installed | grep -q "^kmod-nft-tproxy "; then
+        echo ">>> Установка kmod-nft-tproxy..."
+        $INSTALL_CMD kmod-nft-tproxy
+    fi
+    if ! opkg list-installed | grep -q "^kmod-nft-socket "; then
+        echo ">>> Установка kmod-nft-socket..."
+        $INSTALL_CMD kmod-nft-socket
+    fi
+fi
+echo ">>> Все необходимые пакеты проверены."
 
 # ---------- 3. Проверка и установка рабочего base64 ----------
 if ! echo "dGVzdA==" | base64 -d >/dev/null 2>&1; then
@@ -190,6 +216,7 @@ EOF
 generate_config() {
     . /etc/sing-box/install.conf
 
+    echo ">>> Генерация config.json (совместимого с sing-box 1.11+)..."
     cat > /etc/sing-box/config.json <<EOF
 {
   "inbounds": [
@@ -197,9 +224,7 @@ generate_config() {
       "type": "redirect",
       "tag": "redirect-in",
       "listen": "0.0.0.0",
-      "listen_port": 12345,
-      "sniff": true,
-      "sniff_override_destination": false
+      "listen_port": 12345
     }
   ],
   "outbounds": [
@@ -234,8 +259,9 @@ generate_config() {
   },
   "route": {
     "rules": [
+      { "action": "sniff" },
+      { "protocol": "dns", "action": "hijack-dns" },
       { "ip_is_private": true, "outbound": "direct" },
-      { "protocol": "dns", "outbound": "direct" },
       { "domain_suffix": [${EXCLUDE_JSON}], "outbound": "direct" }
     ],
     "final": "proxy"
