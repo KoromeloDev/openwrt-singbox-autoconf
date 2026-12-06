@@ -53,9 +53,7 @@ cat > /etc/sing-box/config.json <<EOF
       "type": "redirect",
       "tag": "redirect-in",
       "listen": "0.0.0.0",
-      "listen_port": 12345,
-      "sniff": true,
-      "sniff_override_destination": false
+      "listen_port": 12345
     }
   ],
   "outbounds": [
@@ -90,8 +88,9 @@ cat > /etc/sing-box/config.json <<EOF
   },
   "route": {
     "rules": [
+      { "action": "sniff" },
+      { "protocol": "dns", "action": "hijack-dns" },
       { "ip_is_private": true, "outbound": "direct" },
-      { "protocol": "dns", "outbound": "direct" },
       { "domain_suffix": [${EXCLUDE_JSON}], "outbound": "direct" }
     ],
     "final": "proxy"
