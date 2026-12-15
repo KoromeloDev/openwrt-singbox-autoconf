@@ -1,5 +1,5 @@
 # openwrt-singbox-autoconf
-Автоматическая установка Sing-box с VLESS Reality и прозрачным прокси на OpenWrt.
+Автоматическая установка Sing-box (1.13+) с VLESS Reality, TPROXY для DNS и разделением доменов.
 
 ## Установка
 
@@ -8,8 +8,8 @@ wget -O /tmp/install.sh https://raw.githubusercontent.com/KoromeloDev/openwrt-si
 ```
 
 ## Возможности
-  - Поддержка подписки (base64/plain) с автоматическим обновлением
-  - Ручной ввод параметров Reality
-  - Исключение доменов (.ru и т.д.)
-  - Прозрачный прокси через nftables (tproxy)
-  
+- Поддержка подписки (base64/plain) с автообновлением
+- Ручной ввод параметров Reality
+- Исключение доменов (.ru и т.д.)
+- DNS для исключенных доменов резолвится локально (`127.0.0.1:53`), остальные — через VPN (`detour: proxy`)
+- TPROXY для UDP/53 (DNS) и redirect для TCP
