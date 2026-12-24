@@ -18,7 +18,7 @@ echo ">>> Очистка старых правил..."
 nft delete table inet podkop 2>/dev/null || true
 nft delete table inet singbox 2>/dev/null || true
 iptables -t nat -F PREROUTING 2>/dev/null || true
-ip rule del fwmark 1 table 100 2>/dev/null || true
+while ip rule del fwmark 1 table 100 2>/dev/null; do :; done
 ip route del local default dev lo table 100 2>/dev/null || true
 
 # ---------- Установка sing-box ----------
@@ -329,14 +329,27 @@ NFTEOF
 
   cat >> /etc/sing-box/firewall.nft <<'NFTEOF'
 nft add rule inet singbox tproxy_prerouting iifname br-lan meta nfproto ipv4 udp dport 53 meta mark set 0x1 tproxy ip to :12346 accept
-
-ip rule add fwmark 1 table 100 2>/dev/null || true
-ip route add local default dev lo table 100 2>/dev/null || true
 NFTEOF
   chmod +x /etc/sing-box/firewall.nft
 }
 create_firewall_rules
 /etc/sing-box/firewall.nft
+
+# ---------- Отключение IPv6 на LAN ----------
+# Без этого клиенты получают IPv6-DNS роутера по RA/DHCPv6 и обходят sing-box.
+echo ">>> Отключение раздачи IPv6 на LAN..."
+uci set dhcp.lan.ra='disabled'
+uci set dhcp.lan.dhcpv6='disabled'
+uci set dhcp.lan.ndp='disabled'
+uci -q delete dhcp.lan.ra_flags
+uci -q delete dhcp.lan.ra_slaac
+uci -q delete network.lan.ip6assign
+uci -q delete network.globals.ula_prefix
+uci -q delete network.wan6
+uci commit dhcp
+uci commit network
+/etc/init.d/odhcpd restart 2>/dev/null || true
+/etc/init.d/network reload 2>/dev/null || true
 
 # ---------- Автозапуск ----------
 cat > /etc/init.d/sing-box <<'INITEOF'
@@ -346,10 +359,20 @@ USE_PROCD=1
 PROG=/usr/bin/sing-box
 CONF=/etc/sing-box/config.json
 
+setup_tproxy() {
+  ip route replace local default dev lo table 100
+  ip rule del priority 100 fwmark 1 table 100 2>/dev/null || true
+  ip rule add priority 100 fwmark 1 table 100
+}
+
+cleanup_tproxy() {
+  while ip rule del fwmark 1 table 100 2>/dev/null; do :; done
+  ip route del local default dev lo table 100 2>/dev/null || true
+}
+
 start_service() {
   /etc/sing-box/firewall.nft
-  ip rule add fwmark 1 table 100 2>/dev/null || true
-  ip route add local default dev lo table 100 2>/dev/null || true
+  setup_tproxy
   procd_open_instance
   procd_set_param command "$PROG" run -c "$CONF"
   procd_set_param respawn
@@ -359,8 +382,7 @@ start_service() {
 stop_service() {
   procd_kill "$PROG" 2>/dev/null || true
   nft delete table inet singbox 2>/dev/null || true
-  ip rule del fwmark 1 table 100 2>/dev/null || true
-  ip route del local default dev lo table 100 2>/dev/null || true
+  cleanup_tproxy
 }
 INITEOF
 chmod +x /etc/init.d/sing-box

@@ -13,3 +13,5 @@ wget -O /tmp/install.sh https://raw.githubusercontent.com/KoromeloDev/openwrt-si
 - Исключение доменов (.ru и т.д.)
 - DNS для исключенных доменов резолвится локально (`127.0.0.1:53`), остальные — через VPN (`detour: proxy`)
 - TPROXY для UDP/53 (DNS) и redirect для TCP
+- IPv6 на LAN отключается, чтобы DNS клиентов не обходил sing-box
+- Идемпотентные правила маршрутизации TPROXY (`priority 100`) без дубликатов

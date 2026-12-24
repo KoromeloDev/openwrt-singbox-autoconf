@@ -170,14 +170,10 @@ fi
 
 cat >> /etc/sing-box/firewall.nft <<'NFTEOF'
 nft add rule inet singbox tproxy_prerouting iifname br-lan meta nfproto ipv4 udp dport 53 meta mark set 0x1 tproxy ip to :12346 accept
-
-ip rule add fwmark 1 table 100 2>/dev/null || true
-ip route add local default dev lo table 100 2>/dev/null || true
 NFTEOF
 # =====КОНЕЦ=====
 
 chmod +x /etc/sing-box/firewall.nft
-/etc/sing-box/firewall.nft
 /etc/init.d/sing-box restart
 
 echo "$(date): подписка обновлена" >> /var/log/sing-box-update.log

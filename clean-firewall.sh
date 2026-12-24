@@ -8,7 +8,7 @@ echo ">>> Удаление правил iptables..."
 iptables -t nat -F PREROUTING 2>/dev/null || true
 
 echo ">>> Удаление правил маршрутизации..."
-ip rule del fwmark 1 table 100 2>/dev/null || true
+while ip rule del fwmark 1 table 100 2>/dev/null; do :; done
 ip route del local default dev lo table 100 2>/dev/null || true
 
 echo ">>> Готово. Интернет работает напрямую."
